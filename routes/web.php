@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\SsoCallbackController;
 use App\Http\Controllers\UsersController;
 use App\Http\Controllers\DataMaster\PerusahaanController;
 use App\Http\Controllers\DataMaster\DepartemenController;
@@ -24,7 +26,14 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
-Auth::routes();
+// Login lokal, registrasi, dan reset password dinonaktifkan: aplikasi ini full SSO
+Route::get('login', [LoginController::class, 'redirectToPortal'])->name('login');
+Route::post('login', [LoginController::class, 'redirectToPortal']);
+Route::post('logout', [LoginController::class, 'logout'])->name('logout');
+
+// Callback dari Portal SSO (Oremus SSO) — publik, tanpa middleware guest/auth,
+// karena user belum tentu dalam kondisi login saat tiba di sini.
+Route::get('sso/callback', [SsoCallbackController::class, 'callback'])->name('sso.callback');
 
 Route::get('/home', [App\Http\Controllers\HomeController::class, 'index'])->name('home');
 Route::get('/verify/tte/{token}', [App\Http\Controllers\VerifyTteController::class, 'show'])

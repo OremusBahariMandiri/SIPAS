@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\SsoService;
 use Illuminate\Auth\Middleware\Authenticate as Middleware;
 use Illuminate\Http\Request;
 
@@ -12,6 +13,11 @@ class Authenticate extends Middleware
      */
     protected function redirectTo(Request $request): ?string
     {
-        return $request->expectsJson() ? null : route('login');
+        if ($request->expectsJson()) {
+            return null;
+        }
+
+        // Langsung ke Portal SSO; route('login') hanya fallback jika .env belum lengkap
+        return SsoService::portalLoginUrl() ?? route('login');
     }
 }
