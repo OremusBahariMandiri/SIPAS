@@ -3,25 +3,13 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Foundation\Auth\AuthenticatesUsers;
+use App\Services\SsoService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class LoginController extends Controller
 {
-    use AuthenticatesUsers;
-
-    /**
-     * Where to redirect users after login.
-     *
-     * @var string
-     */
-    protected $redirectTo = '/home';
-
-    /**
-     * Create a new controller instance.
-     *
-     * @return void
-     */
     public function __construct()
     {
         $this->middleware('guest')->except('logout');
@@ -29,21 +17,36 @@ class LoginController extends Controller
     }
 
     /**
-     * Ganti field login dari 'email' menjadi 'nrk'
+     * Logout lalu kembali ke Portal SSO.
+     * Activity log dicatat oleh listener LogSuccessfulLogout.
      */
-    public function username(): string
+    public function logout(Request $request)
     {
-        return 'nrk';
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return $this->redirectToPortal();
     }
 
     /**
-     * Validasi field login
+     * Halaman login lokal dinonaktifkan — aplikasi ini full SSO lewat
+     * Portal Oremus Group. GET maupun POST /login (form lama) langsung
+     * dilempar ke halaman login Portal.
      */
-    protected function validateLogin(Request $request): void
+    public function redirectToPortal()
     {
-        $request->validate([
-            'nrk'      => ['required', 'string'],
-            'password' => ['required', 'string'],
-        ]);
+        $portalLoginUrl = SsoService::portalLoginUrl();
+
+        if ($portalLoginUrl === null) {
+            Log::error('SSO_PORTAL_URL / SSO_APP_CODE belum diset di .env aplikasi ini.');
+
+            return response()->view('auth.sso-error', [
+                'message' => 'Konfigurasi SSO aplikasi ini belum lengkap. Hubungi administrator.',
+                'portalUrl' => null,
+            ], 500);
+        }
+
+        return redirect()->away($portalLoginUrl);
     }
 }

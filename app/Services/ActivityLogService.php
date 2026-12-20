@@ -51,7 +51,7 @@ class ActivityLogService
         self::record('auth', 'login', [
             'subject'       => $user,
             'subject_label' => "{$user->nrk} – {$user->nama_karyawan}",
-            'notes'         => 'Login via NRK.',
+            'notes'         => 'Login via SSO.',
         ], $user);
     }
 
